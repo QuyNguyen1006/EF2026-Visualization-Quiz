@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Visualization & Looker Studio Quiz — iKame DA Team</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800;900&family=Sora:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background: linear-gradient(160deg, #1c1917 0%, #292524 40%, #44403c 100%);
+    font-family: 'DM Sans', 'Segoe UI', sans-serif; padding: 20px;
+  }
+
+  .card {
+    background: #fff; border-radius: 24px; max-width: 600px; width: 100%;
+    box-shadow: 0 25px 80px rgba(0,0,0,0.35), 0 8px 24px rgba(0,0,0,0.2);
+    overflow: hidden;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #ea580c 0%, #9a3412 100%);
+    padding: 18px 24px 14px; position: relative; overflow: hidden;
+  }
+  .header::before {
+    content: ''; position: absolute; top: -30px; right: -30px;
+    width: 100px; height: 100px; border-radius: 50%; background: rgba(255,255,255,0.06);
+  }
+  .header::after {
+    content: ''; position: absolute; bottom: -20px; left: 40%;
+    width: 60px; height: 60px; border-radius: 50%; background: rgba(255,255,255,0.04);
+  }
+  .header-inner { display: flex; justify-content: space-between; align-items: center; position: relative; z-index: 1; }
+  .header-cat { font-size: 10px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #fdba74; margin-bottom: 2px; }
+  .header-num { font-size: 20px; font-weight: 900; color: #fff; font-family: 'Sora', sans-serif; }
+  .header-num span { font-weight: 400; font-size: 14px; color: #fdba74; }
+  .score-badge {
+    background: rgba(255,255,255,0.12); backdrop-filter: blur(10px);
+    border-radius: 14px; padding: 6px 16px; display: flex; align-items: center; gap: 6px;
+  }
+  .score-badge span:first-child { font-size: 18px; }
+  .score-badge span:last-child { color: #fff; font-size: 20px; font-weight: 800; }
+
+  .progress-wrap { margin-top: 14px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.15); overflow: hidden; position: relative; z-index: 1; }
+  .progress-bar { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #fbbf24, #f59e0b); transition: width 0.5s cubic-bezier(0.4,0,0.2,1); }
+
+  .body { padding: 20px 24px 24px; }
+  .tag {
+    display: inline-block; font-size: 11px; font-weight: 700; color: #c2410c;
+    background: #fff7ed; padding: 5px 14px; border-radius: 20px; margin-bottom: 14px; letter-spacing: 0.4px;
+  }
+  .question-text { font-size: 15px; line-height: 1.7; color: #1c1917; font-weight: 500; margin-bottom: 20px; }
+
+  .options { display: flex; flex-direction: column; gap: 8px; }
+  .option {
+    display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px;
+    border-radius: 14px; background: #fafaf9; border: 1.5px solid #e7e5e4;
+    cursor: pointer; transition: all 0.2s cubic-bezier(0.4,0,0.2,1);
+  }
+  .option:hover:not(.disabled) { background: #fff7ed; border-color: #fdba74; }
+  .option.selected { background: #fff7ed; border-color: #fb923c; box-shadow: 0 0 0 3px rgba(234,88,12,0.1); }
+  .option.selected .label { background: #ea580c; color: #fff; }
+  .option.selected .opt-text { color: #9a3412; }
+  .option.correct { background: #f0fdf4; border-color: #4ade80; box-shadow: 0 0 0 3px rgba(34,197,94,0.15); transform: scale(1.01); }
+  .option.correct .label { background: #22c55e; color: #fff; }
+  .option.correct .opt-text { color: #166534; font-weight: 600; }
+  .option.wrong { background: #fef2f2; border-color: #f87171; box-shadow: 0 0 0 3px rgba(239,68,68,0.15); }
+  .option.wrong .label { background: #ef4444; color: #fff; }
+  .option.wrong .opt-text { color: #991b1b; }
+  .option.disabled { cursor: default; }
+  .option.disabled:hover { background: #fafaf9; border-color: #e7e5e4; }
+
+  .label {
+    min-width: 30px; height: 30px; border-radius: 10px; display: flex;
+    align-items: center; justify-content: center; font-size: 13px; font-weight: 800;
+    background: #f5f5f4; color: #a8a29e; transition: all 0.2s; flex-shrink: 0;
+  }
+  .opt-text { font-size: 14px; line-height: 1.6; color: #44403c; padding-top: 4px; }
+
+  .explain {
+    margin-top: 16px; padding: 14px 16px; border-radius: 14px;
+    font-size: 13px; line-height: 1.6; color: #44403c;
+    animation: fadeUp 0.35s ease;
+  }
+  .explain.correct-bg { background: linear-gradient(135deg, #f0fdf4, #dcfce7); border: 1px solid #bbf7d0; }
+  .explain.wrong-bg { background: linear-gradient(135deg, #fef2f2, #fee2e2); border: 1px solid #fecaca; }
+  .explain strong.ok { color: #16a34a; }
+  .explain strong.fail { color: #dc2626; }
+
+  .actions { display: flex; justify-content: flex-end; margin-top: 20px; }
+  .btn-primary {
+    background: linear-gradient(135deg, #ea580c, #c2410c); color: #fff;
+    border: none; border-radius: 14px; padding: 13px 36px; font-size: 14px;
+    font-weight: 700; cursor: pointer; letter-spacing: 0.3px;
+    transition: all 0.2s cubic-bezier(0.4,0,0.2,1);
+    box-shadow: 0 6px 20px rgba(194,65,12,0.35); font-family: 'DM Sans', sans-serif;
+  }
+  .btn-primary:hover { transform: translateY(-2px) scale(1.02); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+  .btn-primary:disabled:hover { transform: none; }
+
+  .footer {
+    margin-top: 20px; font-size: 11px; color: #78716c; letter-spacing: 1px;
+    font-weight: 600; text-transform: uppercase; display: flex; align-items: center; gap: 8px;
+  }
+  .footer-line { width: 20px; height: 1px; background: #57534e; }
+
+  /* Result screen */
+  .result-card { text-align: center; padding: 40px 32px; }
+  .result-emoji { font-size: 56px; margin-bottom: 8px; animation: bounceIn 0.6s ease; }
+  .result-score { font-size: 48px; font-weight: 900; color: #1c1917; font-family: 'Sora', sans-serif; display: inline-flex; align-items: baseline; gap: 4px; }
+  .result-score span { font-size: 20px; color: #a8a29e; }
+  .result-badge { display: inline-block; margin: 8px 0 4px; padding: 6px 20px; border-radius: 50px; font-size: 14px; font-weight: 700; letter-spacing: 0.3px; }
+  .score-bar-wrap { margin: 20px auto 24px; max-width: 320px; }
+  .score-bar-bg { height: 8px; border-radius: 99px; background: #f5f5f4; overflow: hidden; }
+  .score-bar-fill { height: 100%; border-radius: 99px; transition: width 1s ease; }
+
+  .review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: 440px; margin: 0 auto 24px; }
+  .review-item {
+    display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+    border-radius: 10px; font-size: 12px;
+  }
+  .review-item.ok { background: #f0fdf4; border: 1px solid #dcfce7; }
+  .review-item.fail { background: #fef2f2; border: 1px solid #fee2e2; }
+  .review-icon {
+    width: 22px; height: 22px; border-radius: 6px; display: flex;
+    align-items: center; justify-content: center; font-size: 11px;
+    font-weight: 800; color: #fff; flex-shrink: 0;
+  }
+  .review-icon.ok { background: #22c55e; }
+  .review-icon.fail { background: #ef4444; }
+  .review-title { color: #44403c; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Confetti */
+  .confetti-wrap { position: fixed; inset: 0; pointer-events: none; z-index: 999; overflow: hidden; }
+  .confetti-piece { position: absolute; top: -10px; }
+
+  /* Animations */
+  @keyframes fadeUp { 0% { opacity: 0; transform: translateY(8px); } 100% { opacity: 1; transform: translateY(0); } }
+  @keyframes bounceIn { 0% { transform: scale(0); } 60% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  @keyframes shakeX { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+  @keyframes confFall { 0% { transform: translateY(-20px) rotate(0deg); opacity: 1; } 100% { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+  @keyframes slideIn { 0% { opacity: 0; transform: translateX(24px); } 100% { opacity: 1; transform: translateX(0); } }
+
+  .slide-in { animation: slideIn 0.3s ease forwards; }
+  .shake { animation: shakeX 0.5s ease; }
+
+  @media (max-width: 480px) {
+    .review-grid { grid-template-columns: 1fr; }
+    .body { padding: 16px 16px 20px; }
+    .header { padding: 16px 16px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+<div class="footer"><span class="footer-line"></span>iKame DA Team<span class="footer-line"></span></div>
+<div id="confetti-container" class="confetti-wrap"></div>
+
+<script>
+const QUESTIONS = [
+  { id:1, category:"Data Visualization", title:"Tại sao Visualization?",
+    question:"Tại sao trực quan hóa dữ liệu (Visualization) được coi là công cụ giúp nắm bắt insight nhanh hơn so với báo cáo dạng văn bản?",
+    options:["Vì hình ảnh giúp loại bỏ hoàn toàn các con số gây nhiễu.","Vì não người chỉ có thể ghi nhớ được thông tin khi có màu sắc.","Vì biểu đồ luôn cung cấp độ chính xác cao hơn so với bảng số liệu thô.","Vì não người xử lý hình ảnh nhanh hơn chữ viết khoảng 60.000 lần."],
+    correct:3, explain:"Não người xử lý hình ảnh nhanh hơn chữ viết ~60.000 lần — đây là lý do visualization giúp nắm insight nhanh hơn." },
+  { id:2, category:"Data Visualization", title:"Junior vs Senior",
+    question:"Sự khác biệt lớn nhất về điểm xuất phát giữa một Analyst Junior và một Analyst Senior khi bắt đầu một dự án là gì?",
+    options:["Junior vẽ nhiều biểu đồ, còn Senior chỉ dùng duy nhất một bảng dữ liệu.","Junior bắt đầu từ dữ liệu có sẵn, trong khi Senior bắt đầu từ câu hỏi kinh doanh.","Junior tập trung vào bối cảnh, còn Senior tập trung vào giải pháp hành động.","Junior dùng các công cụ mặc định, còn Senior tự viết code để vẽ biểu đồ."],
+    correct:1, explain:"Senior luôn bắt đầu từ câu hỏi kinh doanh — xác định mục tiêu trước khi chạm vào dữ liệu." },
+  { id:3, category:"Data Visualization", title:"Explanatory Design",
+    question:"Trong mục đích truyền tải (Explanatory), tiêu chí nào sau đây là quan trọng nhất khi thiết kế biểu đồ?",
+    options:["Mỗi điểm hiển thị trên biểu đồ (mỗi pixel) đều phải có lý do tồn tại.","Sử dụng bảng màu cầu vồng để phân biệt rõ nhất giữa các hạng mục.","Vẽ thật nhiều biểu đồ khác nhau để người xem tự tìm ra câu trả lời.","Tận dụng tối đa các hiệu ứng 3D và bóng đổ để thu hút sự chú ý."],
+    correct:0, explain:"Mỗi pixel phải có lý do — giảm gánh nặng nhận thức, dẫn dắt người xem đến kết luận cụ thể." },
+  { id:4, category:"Data Visualization", title:"Pie Chart Trap",
+    question:"Tại sao chuyên gia khuyên nên tránh sử dụng biểu đồ tròn (Pie chart) trong hầu hết các trường hợp so sánh?",
+    options:["Vì mắt người gặp khó khăn trong việc ước lượng và so sánh các góc hoặc diện tích hình quạt.","Vì biểu đồ tròn luôn bắt buộc phải có trục Y bắt đầu từ 0.","Vì biểu đồ tròn chỉ có thể hiển thị được tối đa 2 hạng mục dữ liệu.","Vì biểu đồ tròn không thể hiển thị được các giá trị phần trăm."],
+    correct:0, explain:"Mắt người so sánh chiều dài (bar) chính xác hơn so sánh góc quạt (pie) rất nhiều." },
+  { id:5, category:"Data Visualization", title:"Gestalt — Enclosure",
+    question:"Theo nguyên lý Gestalt về 'Sự bao quanh' (Enclosure), chúng ta nên làm gì để làm nổi bật một nhóm dữ liệu cụ thể?",
+    options:["Dùng các đường kẻ nối trực tiếp các điểm dữ liệu đó lại với nhau.","Thay đổi hình dạng của các điểm dữ liệu thành các ký hiệu khác nhau.","Đặt các thành phần đó vào trong một khung hình hoặc mảng màu nền riêng biệt.","Sắp xếp chúng theo một đường thẳng để mắt người dễ dàng dõi theo."],
+    correct:2, explain:"Enclosure = dùng khung hình hoặc vùng màu nền riêng biệt làm 'vách ngăn' đánh dấu nhóm." },
+  { id:6, category:"Data Visualization", title:"Wilke — Wrong Chart",
+    question:"Theo phân loại của Wilke, một biểu đồ được coi là 'Wrong' (Sai) khi nào?",
+    options:["Khi có sai sót về mặt logic hoặc toán học dẫn đến hiển thị giá trị sai lệch.","Khi biểu đồ quá phức tạp khiến người xem mất quá nhiều thời gian để hiểu.","Khi biểu đồ trông lỗi thời, màu sắc lòe loẹt và không lôi cuốn người xem.","Khi biểu đồ sử dụng các bảng màu an toàn cho người mù màu."],
+    correct:0, explain:"Wrong = sai sót logic/toán học → dữ liệu hiển thị sai lệch so với thực tế." },
+  { id:7, category:"Data Visualization", title:"Data Storytelling",
+    question:"Cấu trúc kể chuyện bằng dữ liệu (Storytelling) thường bao gồm 3 giai đoạn chính theo trình tự nào?",
+    options:["Bối cảnh → Xung đột → Giải pháp.","Câu hỏi → Thu thập → Trình bày.","Mở đầu → Thân bài → Kết luận.","Dữ liệu → Biểu đồ → Insight."],
+    correct:0, explain:"Setup → Conflict → Resolution — thiết lập tình hình, nêu vấn đề, đề xuất hành động." },
+  { id:8, category:"Data Studio", title:"Interactive Controls",
+    question:'Bạn muốn user tự chọn xem chart theo "Revenue" hoặc "DAU" mà không cần tạo 2 chart riêng. Tính năng nào trong Looker Studio phù hợp nhất?',
+    options:["Cross-filtering — click vào chart để filter toàn page","Drop-down Filter — lọc data theo dimension cố định","Parameter + Optional Metric — user chọn dynamic metric hiển thị trên chart","Calculated Field — tạo field tính toán mới từ data có sẵn"],
+    correct:2, explain:"Parameter + Optional Metric cho phép switch metric trên cùng 1 chart, không cần duplicate." },
+  { id:9, category:"Data Studio", title:"Page Layout Design",
+    question:"Theo nguyên tắc Page Layout Design, thứ tự bố trí đúng từ trên xuống dưới là gì?",
+    options:["Summary → Trend → Context → Breakdown","Context (Global Filter + Date Filter) → Summary (Scorecard) → Trend (Time series) → Breakdown (Table/Chart)","Trend → Breakdown → Summary → Context","Breakdown → Context → Summary → Trend"],
+    correct:1, explain:"Context → Summary → Trend → Breakdown: từ tổng quan đến chi tiết, context ở top." },
+  { id:10, category:"Data Studio", title:"Page Design Principle",
+    question:"Nguyên tắc nào đúng khi thiết kế số lượng nội dung trên 1 page?",
+    options:["Nhồi càng nhiều chart càng tốt để tiết kiệm page","1 page = 1 câu hỏi business, nếu phải scroll quá 2 lần → tách page","Mỗi page nên có tối thiểu 10 charts","Không giới hạn, miễn có filter là được"],
+    correct:1, explain:"1 page = 1 câu hỏi business. Scroll quá 2 lần → tách page." }
+];
+
+const LABELS = ["A","B","C","D"];
+
+// State
+let questions = [];
+let current = 0;
+let selected = null;
+let submitted = false;
+let answers = {};
+let finished = false;
+
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function getScore() { return Object.values(answers).filter(a => a.isCorrect).length; }
+
+function fireConfetti() {
+  const container = document.getElementById('confetti-container');
+  container.innerHTML = '';
+  const colors = ['#ea580c','#f59e0b','#22c55e','#3b82f6','#a855f7','#ec4899'];
+  for (let i = 0; i < 40; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    const size = 4 + Math.random() * 6;
+    const isCircle = Math.random() > 0.5;
+    el.style.cssText = `left:${Math.random()*100}%;width:${size}px;height:${isCircle?size:size*0.6}px;border-radius:${isCircle?'50%':'2px'};background:${colors[Math.floor(Math.random()*colors.length)]};margin-left:${-30+Math.random()*60}px;animation:confFall ${1.2+Math.random()*1.2}s ease-in ${Math.random()*0.5}s forwards;`;
+    container.appendChild(el);
+  }
+  setTimeout(() => { container.innerHTML = ''; }, 3000);
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (finished) { renderResult(app); return; }
+  const q = questions[current];
+  const total = questions.length;
+  const score = getScore();
+  const isCorrect = selected === q.correct;
+
+  app.innerHTML = `
+    <div class="card">
+      <div class="header">
+        <div class="header-inner">
+          <div>
+            <div class="header-cat">${q.category}</div>
+            <div class="header-num">Câu ${current+1} <span>/ ${total}</span></div>
+          </div>
+          <div class="score-badge"><span>🔥</span><span>${score}</span></div>
+        </div>
+        <div class="progress-wrap">
+          <div class="progress-bar" style="width:${((current+(submitted?1:0))/total)*100}%"></div>
+        </div>
+      </div>
+      <div class="body slide-in" id="quiz-body">
+        <div class="tag">${q.title}</div>
+        <p class="question-text">${q.question}</p>
+        <div class="options" id="options-wrap">
+          ${q.options.map((opt, idx) => {
+            let cls = 'option';
+            let labelText = LABELS[idx];
+            if (submitted) {
+              cls += ' disabled';
+              if (idx === q.correct) { cls += ' correct'; labelText = '✓'; }
+              else if (idx === selected && !isCorrect) { cls += ' wrong'; labelText = '✗'; }
+            } else if (idx === selected) { cls += ' selected'; }
+            return `<div class="${cls}" data-idx="${idx}">
+              <span class="label">${labelText}</span>
+              <span class="opt-text">${opt}</span>
+            </div>`;
+          }).join('')}
+        </div>
+        ${submitted ? `
+          <div class="explain ${isCorrect ? 'correct-bg' : 'wrong-bg'}">
+            <strong class="${isCorrect ? 'ok' : 'fail'}">${isCorrect ? 'Chính xác! ✨' : 'Sai rồi!'}</strong>
+            ${q.explain}
+          </div>
+        ` : ''}
+        <div class="actions">
+          ${!submitted
+            ? `<button class="btn-primary" id="btn-submit" ${selected===null?'disabled':''}}>Kiểm tra</button>`
+            : `<button class="btn-primary" id="btn-next">${current < total-1 ? 'Câu tiếp theo →' : 'Xem kết quả 🎯'}</button>`
+          }
+        </div>
+      </div>
+    </div>
+  `;
+  bindEvents();
+}
+
+function renderResult(app) {
+  const total = questions.length;
+  const score = getScore();
+  const pct = Math.round((score / total) * 100);
+  let emoji = '🎉', label = 'Xuất sắc!', color = '#16a34a', bg = '#f0fdf4';
+  if (pct < 50) { emoji = '📚'; label = 'Cần ôn lại!'; color = '#dc2626'; bg = '#fef2f2'; }
+  else if (pct < 80) { emoji = '👏'; label = 'Khá tốt!'; color = '#ea580c'; bg = '#fff7ed'; }
+  if (pct >= 80) fireConfetti();
+
+  app.innerHTML = `
+    <div class="card result-card">
+      <div class="result-emoji">${emoji}</div>
+      <div class="result-score">${score}<span>/ ${total}</span></div>
+      <div class="result-badge" style="background:${bg};color:${color}">${label} — ${pct}% chính xác</div>
+      <div class="score-bar-wrap">
+        <div class="score-bar-bg">
+          <div class="score-bar-fill" id="score-fill" style="width:0%;background:linear-gradient(90deg,#ea580c,${color})"></div>
+        </div>
+      </div>
+      <div class="review-grid">
+        ${questions.map((qq, i) => {
+          const a = answers[i];
+          const ok = a && a.isCorrect;
+          return `<div class="review-item ${ok?'ok':'fail'}">
+            <span class="review-icon ${ok?'ok':'fail'}">${ok?'✓':'✗'}</span>
+            <span class="review-title">${i+1}. ${qq.title}</span>
+          </div>`;
+        }).join('')}
+      </div>
+      <button class="btn-primary" id="btn-restart">Làm lại từ đầu</button>
+    </div>
+  `;
+  // Animate score bar
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => {
+      const fill = document.getElementById('score-fill');
+      if (fill) fill.style.width = pct + '%';
+    });
+  });
+  document.getElementById('btn-restart').addEventListener('click', restart);
+}
+
+function bindEvents() {
+  document.querySelectorAll('.option:not(.disabled)').forEach(el => {
+    el.addEventListener('click', () => {
+      selected = parseInt(el.dataset.idx);
+      render();
+    });
+  });
+  const btnSubmit = document.getElementById('btn-submit');
+  if (btnSubmit) {
+    btnSubmit.addEventListener('click', () => {
+      if (selected === null) return;
+      submitted = true;
+      const q = questions[current];
+      const correct = selected === q.correct;
+      answers[current] = { selected, isCorrect: correct };
+      if (correct) fireConfetti();
+      render();
+      if (!correct) {
+        const wrap = document.getElementById('options-wrap');
+        if (wrap) { wrap.classList.add('shake'); setTimeout(() => wrap.classList.remove('shake'), 600); }
+      }
+    });
+  }
+  const btnNext = document.getElementById('btn-next');
+  if (btnNext) {
+    btnNext.addEventListener('click', () => {
+      if (current < questions.length - 1) {
+        current++; selected = null; submitted = false;
+        render();
+      } else { finished = true; render(); }
+    });
+  }
+}
+
+function restart() {
+  questions = shuffle(QUESTIONS);
+  current = 0; selected = null; submitted = false; answers = {}; finished = false;
+  render();
+}
+
+// Init
+restart();
+</script>
+</body>
+</html>
